@@ -122,9 +122,9 @@ def run(command):
 def ensure_project_files():
     Path("templates").mkdir(exist_ok=True)
     starters = {
-        "app.py": "# Flask IoT Dashboard application\n",
-        "templates/index.html": "<!-- Real-time IoT Dashboard -->\n",
-        "test_app.py": "# Unit tests for IoT Dashboard\n",
+        "app.py": "# Flask IoT Dashboard\n",
+        "templates/index.html": "<!doctype html>\n<html><body><h1>IoT Dashboard</h1></body></html>\n",
+        "test_app.py": "# Pytest unit tests\n",
     }
     for file_path, content in starters.items():
         p = Path(file_path)
@@ -154,23 +154,42 @@ def test_project():
     )
 
 
+def run_aider(target_file, message, extra_reads=None):
+    env = {
+        **os.environ,
+        "LANG": "en_US.UTF-8",
+        "LC_ALL": "en_US.UTF-8",
+        "OLLAMA_API_BASE": OLLAMA_URL,
+    }
+    cmd = [
+        "aider",
+        "--model", CODING_MODEL,
+        "--edit-format", "whole",
+        "--map-tokens", "0",
+        "--no-analytics",
+        "--no-auto-commits",
+        "--no-dirty-commits",
+        "--no-detect-urls",
+        "--yes-always",
+        "--read", str(CONTEXT),
+    ]
+    for read_file in extra_reads or []:
+        cmd.extend(["--read", read_file])
+    cmd.extend(["--message", message, target_file])
+    return subprocess.run(cmd, env=env).returncode
+
+
 def generate_code(task):
-    return subprocess.run(
-        [
-            "aider",
-            "--model", CODING_MODEL,
-            "--edit-format", "whole",
-            "--map-tokens", "0",
-            "--no-analytics",
-            "--no-auto-commits",
-            "--no-dirty-commits",
-            "--no-detect-urls",
-            "--yes-always",
-            "--read", str(CONTEXT),
-            "--message", task,
-            *APP_FILES,
-        ]
-    ).returncode
+    steps = [
+        ("app.py", [], f"Implement ONLY app.py for this task:\n{task}"),
+        ("templates/index.html", ["app.py"], f"Implement ONLY templates/index.html for this task:\n{task}"),
+        ("test_app.py", ["app.py"], f"Implement ONLY pytest unit tests in test_app.py matching app.py for this task:\n{task}"),
+    ]
+    for target_file, reads, msg in steps:
+        code = run_aider(target_file, msg, reads)
+        if code != 0:
+            return code
+    return 0
 
 
 def main():
@@ -204,10 +223,7 @@ def main():
         f"MQTT Broker: {MQTT_CONFIG['broker']}:{MQTT_CONFIG['port']}, "
         f"Topics: {', '.join(MQTT_CONFIG['topics'])}."
     )
-    prompt = (
-        f"{task}\n{mqtt_info}\n"
-        "Respond in English and write complete code for app.py, templates/index.html, and test_app.py."
-    )
+    prompt = f"{task}\n{mqtt_info}\nOutput complete working code."
 
     for attempt in range(1, MAX_ATTEMPTS + 1):
         print(f"\nAttempt {attempt}/{MAX_ATTEMPTS}")
@@ -223,8 +239,8 @@ def main():
 
         prompt = (
             f"{task}\n{mqtt_info}\n"
-            "Fix these errors and write complete code for app.py, templates/index.html, and test_app.py:\n"
-            + output[-3000:]
+            "Fix these test/syntax errors:\n"
+            + output[-2500:]
         )
     else:
         print("Maximum correction attempts reached.")
