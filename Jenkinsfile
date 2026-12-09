@@ -1,7 +1,7 @@
 pipeline {
     agent any
     environment {
-        PATH = "/usr/local/bin:/opt/homebrew/bin:/opt/anaconda3/envs/aider-ai/bin:${env.PATH}"
+        PATH = "/opt/anaconda3/envs/aider-ai/bin:/usr/local/bin:/opt/homebrew/bin:${env.PATH}"
     }
     stages {
         stage('Checkout') {
