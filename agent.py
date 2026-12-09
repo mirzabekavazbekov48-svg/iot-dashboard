@@ -17,7 +17,7 @@ DATABASE = Path("knowledge.json")
 CONTEXT = Path("rag_context.md")
 
 CHUNK_SIZE = 1200
-TOP_K = 5
+TOP_K = 2
 MAX_ATTEMPTS = 3
 
 # Application source files & MQTT parameters
@@ -33,7 +33,6 @@ MQTT_CONFIG = {
         "arduino/buttons",
     ],
 }
-DEPENDENCIES = ["Flask", "paho-mqtt", "pytest"]
 
 # Technical documentation for IoT Dashboard (Task 2)
 DOCUMENTATION = [
@@ -122,10 +121,15 @@ def run(command):
 
 def ensure_project_files():
     Path("templates").mkdir(exist_ok=True)
-    for file_path in APP_FILES:
+    starters = {
+        "app.py": "# Flask IoT Dashboard application\n",
+        "templates/index.html": "<!-- Real-time IoT Dashboard -->\n",
+        "test_app.py": "# Unit tests for IoT Dashboard\n",
+    }
+    for file_path, content in starters.items():
         p = Path(file_path)
-        if not p.exists():
-            p.write_text("", encoding="utf-8")
+        if not p.exists() or p.stat().st_size == 0:
+            p.write_text(content, encoding="utf-8")
 
 
 def test_project():
@@ -160,8 +164,8 @@ def generate_code(task):
             "--no-analytics",
             "--no-auto-commits",
             "--no-dirty-commits",
-            "--yes-always",
             "--no-detect-urls",
+            "--yes-always",
             "--read", str(CONTEXT),
             "--message", task,
             *APP_FILES,
@@ -175,7 +179,7 @@ def main():
         return
 
     if "--retrieve" in sys.argv:
-        query = " ".join(sys.argv[2:]) or "MQTT Flask threading JSON pytest"
+        query = " ".join(sys.argv[2:]) or "MQTT client subscribe threading Lock Flask JSON API"
         retrieve(query)
         return
 
@@ -202,8 +206,7 @@ def main():
     )
     prompt = (
         f"{task}\n{mqtt_info}\n"
-        "Use the retrieved documentation as reference.\n"
-        "Ensure thread-safe storage with threading.Lock and offline unit tests in test_app.py."
+        "Respond in English and write complete code for app.py, templates/index.html, and test_app.py."
     )
 
     for attempt in range(1, MAX_ATTEMPTS + 1):
@@ -220,8 +223,8 @@ def main():
 
         prompt = (
             f"{task}\n{mqtt_info}\n"
-            "Correct the following errors:\n"
-            + output[-4000:]
+            "Fix these errors and write complete code for app.py, templates/index.html, and test_app.py:\n"
+            + output[-3000:]
         )
     else:
         print("Maximum correction attempts reached.")
