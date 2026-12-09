@@ -1,2 +1,54 @@
 <!doctype html>
-<html><body><h1>IoT Dashboard</h1></body></html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IoT Dashboard</title>
+    <style>
+        #status {
+            font-size: 24px;
+            margin-bottom: 20px;
+        }
+        .sensor-card {
+            border: 1px solid #ccc;
+            padding: 10px;
+            margin-bottom: 10px;
+            width: 300px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <h1>IoT Dashboard</h1>
+    <div id="status">Loading...</div>
+    <div id="sensor-cards"></div>
+
+    <script>
+        const sensorCards = document.getElementById('sensor-cards');
+        const status = document.getElementById('status');
+
+        function updateSensorCards() {
+            fetch('/api/sensors')
+                .then(response => response.json())
+                .then(data => {
+                    status.textContent = `Connected: ${data.connected}`;
+                    sensorCards.innerHTML = '';
+
+                    for (const [topic, value] of Object.entries(data.sensors)) {
+                        const card = document.createElement('div');
+                        card.className = 'sensor-card';
+                        card.textContent = `${topic}: ${JSON.stringify(value)}`;
+                        sensorCards.appendChild(card);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error fetching sensor data:', error);
+                    status.textContent = 'Error fetching sensor data';
+                });
+        }
+
+        setInterval(updateSensorCards, 1000);
+        updateSensorCards();
+    </script>
+</body>
+</html>
