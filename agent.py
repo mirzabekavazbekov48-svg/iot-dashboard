@@ -62,11 +62,13 @@ PROMPT_TEMPLATES = {
         "- Run app.run(host='0.0.0.0', port=5000) under if __name__ == '__main__':"
     ),
     "templates/index.html": (
-        "Write complete HTML5 code directly in templates/index.html.\n"
-        "Display an MQTT status badge (id='status') and 5 sensor cards for: "
-        "arduino/thermo, arduino/distance, arduino/knob, arduino/movement, arduino/buttons.\n"
-        "Use JavaScript setInterval every 1000ms calling fetch('/api/sensors') to update "
-        "data.connected and each sensor value in data.sensors live without reloading the page."
+        "Write a single self-contained HTML5 file in templates/index.html with inline <style> and inline <script> (do NOT create or link app.js).
+"
+        "Display an MQTT status badge (id='status') and 5 sensor cards with data-sensor attributes for: "
+        "arduino/thermo, arduino/distance, arduino/knob, arduino/movement, arduino/buttons.
+"
+        "Use inline JavaScript setInterval every 1000ms calling fetch('/api/sensors') to update "
+        "data.connected and each sensor value (using JSON.stringify if object) live without reloading the page."
     ),
     "test_app.py": (
         "Write ONLY pytest unit tests in test_app.py.\n"
