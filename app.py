@@ -23,7 +23,7 @@ def handle_mqtt_message(topic, payload):
 def on_connect(client, userdata, flags, rc, props):
     global mqtt_connected
     mqtt_connected = True
-    client.subscribe(TOPICS)
+    client.subscribe([(t, 0) for t in TOPICS])
 
 def on_disconnect(client, userdata, flags, rc, props):
     global mqtt_connected
