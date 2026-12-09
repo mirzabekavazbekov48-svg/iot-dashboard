@@ -56,7 +56,7 @@ PROMPT_TEMPLATES = {
         "- Define TOPICS = ['arduino/thermo', 'arduino/distance', 'arduino/knob', 'arduino/movement', 'arduino/buttons']\n"
         "- Define sensor_data = {t: None for t in TOPICS} and mqtt_connected = False\n"
         "- Define handle_mqtt_message(topic, payload): if topic not in sensor_data return; parse JSON with json.loads(payload) inside try/except (ValueError, TypeError); update sensor_data[topic] under with lock:\n"
-        "- Define 5-arg callbacks on_connect(client, userdata, flags, rc, props) setting mqtt_connected = True and subscribing to TOPICS, on_disconnect(client, userdata, flags, rc, props) setting mqtt_connected = False, and on_message(client, userdata, msg) calling handle_mqtt_message(msg.topic, msg.payload.decode('utf-8', errors='replace'))\n"
+        "- Define 5-arg callbacks on_connect(client, userdata, flags, rc, props) setting mqtt_connected = True and calling client.subscribe([(t, 0) for t in TOPICS]), on_disconnect(client, userdata, flags, rc, props) setting mqtt_connected = False, and on_message(client, userdata, msg) calling handle_mqtt_message(msg.topic, msg.payload.decode('utf-8', errors='replace'))\n"
         "- Create app.mqttc = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2), assign callbacks, and inside try/except call app.mqttc.connect_async('192.168.232.253', 1883, 60) and app.mqttc.loop_start()\n"
         "- Route GET / returns render_template('index.html')\n"
         "- Route GET /api/sensors returns jsonify({'connected': mqtt_connected, 'sensors': sensor_data}) under with lock:\n"
