@@ -62,7 +62,7 @@ PROMPT_TEMPLATES = {
         "- Run app.run(host='0.0.0.0', port=5000) under if __name__ == '__main__':"
     ),
     "templates/index.html": (
-        "Write complete HTML5 code directly in templates/index.html (never create path/to/).\n"
+        "Write complete HTML5 code directly in templates/index.html.\n"
         "Display an MQTT status badge (id='status') and 5 sensor cards for: "
         "arduino/thermo, arduino/distance, arduino/knob, arduino/movement, arduino/buttons.\n"
         "Use JavaScript setInterval every 1000ms calling fetch('/api/sensors') to update "
