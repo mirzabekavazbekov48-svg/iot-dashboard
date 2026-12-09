@@ -20,8 +20,9 @@ CHUNK_SIZE = 1200
 TOP_K = 2
 MAX_ATTEMPTS = 3
 
-# Application source files & MQTT parameters
+# Application source files, dependencies & MQTT parameters (Task 3)
 APP_FILES = ["app.py", "templates/index.html", "test_app.py"]
+DEPENDENCIES = ["Flask", "paho-mqtt", "pytest"]
 MQTT_CONFIG = {
     "broker": "192.168.232.253",
     "port": 1883,
@@ -44,6 +45,42 @@ DOCUMENTATION = [
     "https://docs.pytest.org/en/stable/how-to/assert.html",
     "https://flask.palletsprojects.com/en/stable/testing/",
 ]
+
+# Step-by-step development prompts for 3B local model (Task 3)
+PROMPT_TEMPLATES = {
+    "app.py": (
+        "Write ONLY app.py for a Flask IoT dashboard.\n"
+        "Requirements:\n"
+        "- Define app = Flask(__name__), lock = threading.Lock()\n"
+        "- Define TOPICS = ['arduino/thermo', 'arduino/distance', 'arduino/knob', 'arduino/movement', 'arduino/buttons']\n"
+        "- Define sensor_data = {t: None for t in TOPICS} and mqtt_connected = False\n"
+        "- Define handle_mqtt_message(topic, payload): if topic not in sensor_data return; parse JSON with json.loads(payload) inside try/except (ValueError, TypeError); update sensor_data[topic] under with lock:\n"
+        "- Define 5-arg callbacks on_connect(client, userdata, flags, rc, props) setting mqtt_connected = True and subscribing to TOPICS, on_disconnect(client, userdata, flags, rc, props) setting mqtt_connected = False, and on_message(client, userdata, msg) calling handle_mqtt_message(msg.topic, msg.payload.decode('utf-8', errors='replace'))\n"
+        "- Create app.mqttc = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2), assign callbacks, and inside try/except call app.mqttc.connect_async('192.168.232.253', 1883, 60) and app.mqttc.loop_start()\n"
+        "- Route GET / returns render_template('index.html')\n"
+        "- Route GET /api/sensors returns jsonify({'connected': mqtt_connected, 'sensors': sensor_data}) under with lock:\n"
+        "- Run app.run(host='0.0.0.0', port=5000) under if __name__ == '__main__':"
+    ),
+    "templates/index.html": (
+        "Write ONLY templates/index.html.\n"
+        "Display MQTT connection status and cards/rows for all 5 topics: "
+        "arduino/thermo, arduino/distance, arduino/knob, arduino/movement, arduino/buttons. "
+        "Use JavaScript setInterval with fetch('/api/sensors') every 1000ms to update the DOM live without page reload."
+    ),
+    "test_app.py": (
+        "Write ONLY pytest unit tests in test_app.py.\n"
+        "CRITICAL RULES:\n"
+        "- NEVER import requests, NEVER call connect(), NEVER open network sockets.\n"
+        "- Import app, sensor_data, handle_mqtt_message from app.\n"
+        "- Use client = app.test_client() for HTTP tests and response.get_json() (NOT response.json()).\n"
+        "- Write 5 tests:\n"
+        "  1. test_valid_mqtt_message: call handle_mqtt_message('arduino/thermo', '{\"value\": 24.5}') and assert sensor_data['arduino/thermo'] == {'value': 24.5}\n"
+        "  2. test_invalid_json_message: call handle_mqtt_message('arduino/thermo', 'not-json') and assert no exception is raised\n"
+        "  3. test_unsupported_topic: call handle_mqtt_message('arduino/unknown', '{\"x\": 1}') and assert 'arduino/unknown' not in sensor_data\n"
+        "  4. test_index_route: assert app.test_client().get('/').status_code == 200\n"
+        "  5. test_api_sensors_route: r = app.test_client().get('/api/sensors'); assert r.status_code == 200; data = r.get_json(); assert 'connected' in data and 'sensors' in data"
+    ),
+}
 
 os.chdir(Path(__file__).resolve().parent)
 os.environ["OLLAMA_API_BASE"] = OLLAMA_URL
@@ -179,11 +216,12 @@ def run_aider(target_file, message, extra_reads=None):
     return subprocess.run(cmd, env=env).returncode
 
 
-def generate_code(task):
+def generate_code(task, error_feedback=""):
+    extra_note = f"\nFix these errors from previous run:\n{error_feedback}" if error_feedback else ""
     steps = [
-        ("app.py", [], f"Implement ONLY app.py for this task:\n{task}"),
-        ("templates/index.html", ["app.py"], f"Implement ONLY templates/index.html for this task:\n{task}"),
-        ("test_app.py", ["app.py"], f"Implement ONLY pytest unit tests in test_app.py matching app.py for this task:\n{task}"),
+        ("app.py", [], f"User task: {task}\n{PROMPT_TEMPLATES['app.py']}{extra_note}"),
+        ("templates/index.html", ["app.py"], f"User task: {task}\n{PROMPT_TEMPLATES['templates/index.html']}"),
+        ("test_app.py", ["app.py"], f"User task: {task}\n{PROMPT_TEMPLATES['test_app.py']}{extra_note}"),
     ]
     for target_file, reads, msg in steps:
         code = run_aider(target_file, msg, reads)
@@ -219,15 +257,10 @@ def main():
     print("\nRetrieving documentation...")
     retrieve(task)
 
-    mqtt_info = (
-        f"MQTT Broker: {MQTT_CONFIG['broker']}:{MQTT_CONFIG['port']}, "
-        f"Topics: {', '.join(MQTT_CONFIG['topics'])}."
-    )
-    prompt = f"{task}\n{mqtt_info}\nOutput complete working code."
-
+    error_feedback = ""
     for attempt in range(1, MAX_ATTEMPTS + 1):
         print(f"\nAttempt {attempt}/{MAX_ATTEMPTS}")
-        code = generate_code(prompt)
+        code = generate_code(task, error_feedback)
         if code != 0:
             print("Aider execution failed.")
             return
@@ -237,11 +270,7 @@ def main():
             print("\nAll automated checks passed.")
             break
 
-        prompt = (
-            f"{task}\n{mqtt_info}\n"
-            "Fix these test/syntax errors:\n"
-            + output[-2500:]
-        )
+        error_feedback = output[-2500:]
     else:
         print("Maximum correction attempts reached.")
         print("Changes were not pushed to GitHub.")
