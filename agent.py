@@ -1,3 +1,4 @@
+import shutil
 import json
 import os
 import subprocess
@@ -214,6 +215,7 @@ def run_aider(target_file, message, extra_reads=None):
         shutil.move(str(stray), "templates/index.html")
         shutil.rmtree("path", ignore_errors=True)
     Path("app.js").unlink(missing_ok=True)
+    if Path("path/to/templates/index.html").exists(): shutil.move("path/to/templates/index.html", "templates/index.html"); shutil.rmtree("path", ignore_errors=True)
     return rc
 
 
