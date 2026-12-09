@@ -185,7 +185,7 @@ def test_project():
             "-c",
             "from app import app; "
             "c = app.test_client(); "
-            "assert c.get('/').status_code == 200; "
+            "r0 = c.get('/'); assert r0.status_code == 200 and b'/api/sensors' in r0.data; "
             "r = c.get('/api/sensors'); "
             "assert r.status_code == 200 and isinstance(r.get_json(), dict)",
         ]
@@ -214,7 +214,12 @@ def run_aider(target_file, message, extra_reads=None):
     for read_file in extra_reads or []:
         cmd.extend(["--read", read_file])
     cmd.extend(["--message", message, target_file])
-    return subprocess.run(cmd, env=env).returncode
+    rc = subprocess.run(cmd, env=env).returncode
+    stray = Path("path/to/templates/index.html")
+    if stray.exists():
+        shutil.move(str(stray), "templates/index.html")
+        shutil.rmtree("path", ignore_errors=True)
+    return rc
 
 
 def generate_code(task, error_feedback=""):
