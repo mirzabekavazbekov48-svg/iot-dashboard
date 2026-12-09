@@ -62,10 +62,11 @@ PROMPT_TEMPLATES = {
         "- Run app.run(host='0.0.0.0', port=5000) under if __name__ == '__main__':"
     ),
     "templates/index.html": (
-        "Write ONLY templates/index.html.\n"
-        "Display MQTT connection status and cards/rows for all 5 topics: "
-        "arduino/thermo, arduino/distance, arduino/knob, arduino/movement, arduino/buttons. "
-        "Use JavaScript setInterval with fetch('/api/sensors') every 1000ms to update the DOM live without page reload."
+        "Write complete HTML5 code directly in templates/index.html (never create path/to/).\n"
+        "Display an MQTT status badge (id='status') and 5 sensor cards for: "
+        "arduino/thermo, arduino/distance, arduino/knob, arduino/movement, arduino/buttons.\n"
+        "Use JavaScript setInterval every 1000ms calling fetch('/api/sensors') to update "
+        "data.connected and each sensor value in data.sensors live without reloading the page."
     ),
     "test_app.py": (
         "Write ONLY pytest unit tests in test_app.py.\n"
@@ -218,11 +219,14 @@ def run_aider(target_file, message, extra_reads=None):
 
 def generate_code(task, error_feedback=""):
     extra_note = f"\nFix these errors from previous run:\n{error_feedback}" if error_feedback else ""
-    steps = [
-        ("app.py", [], f"User task: {task}\n{PROMPT_TEMPLATES['app.py']}{extra_note}"),
-        ("templates/index.html", ["app.py"], f"User task: {task}\n{PROMPT_TEMPLATES['templates/index.html']}"),
-        ("test_app.py", ["app.py"], f"User task: {task}\n{PROMPT_TEMPLATES['test_app.py']}{extra_note}"),
-    ]
+    if "index.html" in task.lower():
+        steps = [("templates/index.html", ["app.py"], f"User task: {task}\n{PROMPT_TEMPLATES['templates/index.html']}")]
+    else:
+        steps = [
+            ("app.py", [], f"User task: {task}\n{PROMPT_TEMPLATES['app.py']}{extra_note}"),
+            ("templates/index.html", ["app.py"], f"User task: {task}\n{PROMPT_TEMPLATES['templates/index.html']}"),
+            ("test_app.py", ["app.py"], f"User task: {task}\n{PROMPT_TEMPLATES['test_app.py']}{extra_note}"),
+        ]
     for target_file, reads, msg in steps:
         code = run_aider(target_file, msg, reads)
         if code != 0:
