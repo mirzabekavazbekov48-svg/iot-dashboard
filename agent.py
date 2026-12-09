@@ -61,15 +61,7 @@ PROMPT_TEMPLATES = {
         "- Route GET /api/sensors returns jsonify({'connected': mqtt_connected, 'sensors': sensor_data}) under with lock:\n"
         "- Run app.run(host='0.0.0.0', port=5000) under if __name__ == '__main__':"
     ),
-    "templates/index.html": (
-        "Write a single self-contained HTML5 file in templates/index.html with inline <style> and inline <script> (do NOT create or link app.js).
-"
-        "Display an MQTT status badge (id='status') and 5 sensor cards with data-sensor attributes for: "
-        "arduino/thermo, arduino/distance, arduino/knob, arduino/movement, arduino/buttons.
-"
-        "Use inline JavaScript setInterval every 1000ms calling fetch('/api/sensors') to update "
-        "data.connected and each sensor value (using JSON.stringify if object) live without reloading the page."
-    ),
+    "templates/index.html": "Write self-contained HTML5 in templates/index.html with inline <style> and inline <script> (do NOT create app.js). Show id=status and 5 sensor cards (arduino/thermo, arduino/distance, arduino/knob, arduino/movement, arduino/buttons) updated every 1000ms via fetch('/api/sensors') using JSON.stringify for objects.",
     "test_app.py": (
         "Write ONLY pytest unit tests in test_app.py.\n"
         "CRITICAL RULES:\n"
@@ -221,6 +213,7 @@ def run_aider(target_file, message, extra_reads=None):
     if stray.exists():
         shutil.move(str(stray), "templates/index.html")
         shutil.rmtree("path", ignore_errors=True)
+    Path("app.js").unlink(missing_ok=True)
     return rc
 
 
