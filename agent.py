@@ -12,7 +12,7 @@ from bs4 import BeautifulSoup
 # Configuration (Task 2 & Task 3)
 OLLAMA_URL = "http://127.0.0.1:11434"
 EMBED_MODEL = "nomic-embed-text"
-CODING_MODEL = "ollama_chat/qwen2.5-coder:3b"
+CODING_MODEL = "ollama_chat/qwen2.5-coder:7b"
 
 DATABASE = Path("knowledge.json")
 CONTEXT = Path("rag_context.md")
