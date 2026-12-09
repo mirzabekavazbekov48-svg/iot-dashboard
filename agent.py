@@ -75,7 +75,7 @@ PROMPT_TEMPLATES = {
         "- Use client = app.test_client() for HTTP tests and response.get_json() (NOT response.json()).\n"
         "- Write 5 tests:\n"
         "  1. test_valid_mqtt_message: call handle_mqtt_message('arduino/thermo', '{\"value\": 24.5}') and assert sensor_data['arduino/thermo'] == {'value': 24.5}\n"
-        "  2. test_invalid_json_message: call handle_mqtt_message('arduino/thermo', 'not-json') and assert no exception is raised\n"
+        "  2. test_invalid_json_message: call handle_mqtt_message('arduino/thermo', 'not-json') and prev = sensor_data['arduino/thermo'], call handle_mqtt_message('arduino/thermo', 'not-json'), and assert sensor_data['arduino/thermo'] == prev\n"
         "  3. test_unsupported_topic: call handle_mqtt_message('arduino/unknown', '{\"x\": 1}') and assert 'arduino/unknown' not in sensor_data\n"
         "  4. test_index_route: assert app.test_client().get('/').status_code == 200\n"
         "  5. test_api_sensors_route: r = app.test_client().get('/api/sensors'); assert r.status_code == 200; data = r.get_json(); assert 'connected' in data and 'sensors' in data"

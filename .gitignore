@@ -5,3 +5,5 @@ __pycache__/
 .DS_Store
 knowledge.json
 rag_context.md
+
+path/
