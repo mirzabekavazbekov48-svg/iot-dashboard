@@ -47,7 +47,7 @@ DOCUMENTATION = [
     "https://flask.palletsprojects.com/en/stable/testing/",
 ]
 
-# Step-by-step development prompts for 3B local model (Task 3)
+# Step-by-step development prompts for 7B local model (Task 3)
 PROMPT_TEMPLATES = {
     "app.py": (
         "Write ONLY app.py for a Flask IoT dashboard.\n"
