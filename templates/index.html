@@ -1,54 +1,249 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>IoT Dashboard</title>
-    <style>
-        #status {
-            font-size: 24px;
-            margin-bottom: 20px;
-        }
-        .sensor-card {
-            border: 1px solid #ccc;
-            padding: 10px;
-            margin-bottom: 10px;
-            width: 300px;
-            text-align: center;
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IoT Sensor Dashboard</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 24px;
+    }
+    .header {
+      max-width: 1100px;
+      margin: 0 auto 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    h1 { font-size: 1.6rem; font-weight: 700; }
+    .badge {
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      background: #1e293b;
+      border: 1px solid #334155;
+    }
+    .badge.online { color: #4ade80; border-color: #166534; background: #052e16; }
+    .badge.offline { color: #f87171; border-color: #991b1b; background: #450a0a; }
+    .grid {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 18px;
+    }
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.25);
+    }
+    .card-title {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #94a3b8;
+      margin-bottom: 12px;
+    }
+    .metric-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 6px;
+    }
+    .metric-val { font-size: 1.7rem; font-weight: 700; color: #38bdf8; }
+    .metric-sub { font-size: 0.95rem; color: #cbd5e1; }
+    .bar-bg {
+      width: 100%;
+      height: 10px;
+      background: #0f172a;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 8px 0 14px;
+    }
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #38bdf8, #818cf8);
+      transition: width 0.3s ease;
+    }
+    .btn-group { display: flex; gap: 12px; margin-top: 8px; }
+    .btn-pill {
+      flex: 1;
+      text-align: center;
+      padding: 14px 0;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 1.1rem;
+      background: #0f172a;
+      color: #64748b;
+      border: 1px solid #334155;
+      transition: all 0.2s ease;
+    }
+    .btn-pill.active {
+      background: #16a34a;
+      color: #ffffff;
+      border-color: #4ade80;
+      box-shadow: 0 0 14px rgba(74, 222, 128, 0.45);
+    }
+    .imu-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      text-align: center;
+    }
+    .imu-box {
+      background: #0f172a;
+      padding: 10px 6px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+    }
+    .imu-label { font-size: 0.75rem; color: #94a3b8; }
+    .imu-num { font-size: 1.05rem; font-weight: 700; margin-top: 4px; color: #e2e8f0; }
+    .pill-state {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      background: #0f172a;
+      color: #94a3b8;
+    }
+    .pill-state.pressed { background: #2563eb; color: #fff; }
+  </style>
 </head>
 <body>
-    <h1>IoT Dashboard</h1>
-    <div id="status">Loading...</div>
-    <div id="sensor-cards"></div>
+  <div class="header">
+    <h1>Arduino IoT Live Dashboard</h1>
+    <div id="status" class="badge offline">Connected: false</div>
+  </div>
 
-    <script>
-        const sensorCards = document.getElementById('sensor-cards');
-        const status = document.getElementById('status');
+  <div class="grid">
+    <div class="card">
+      <div class="card-title">Thermo &amp; Humidity (arduino/thermo)</div>
+      <div class="metric-row">
+        <span class="metric-val" id="temp-val">-- °C</span>
+        <span class="metric-sub" id="hum-val">Humidity: -- %</span>
+      </div>
+      <div class="bar-bg"><div class="bar-fill" id="temp-bar" style="width:0%"></div></div>
+      <div class="bar-bg"><div class="bar-fill" id="hum-bar" style="width:0%; background:#34d399;"></div></div>
+    </div>
 
-        function updateSensorCards() {
-            fetch('/api/sensors')
-                .then(response => response.json())
-                .then(data => {
-                    status.textContent = `Connected: ${data.connected}`;
-                    sensorCards.innerHTML = '';
+    <div class="card">
+      <div class="card-title">Ultrasonic Distance (arduino/distance)</div>
+      <div class="metric-row">
+        <span class="metric-val" id="dist-val">-- mm</span>
+        <span class="metric-sub" id="dist-cm">-- cm</span>
+      </div>
+      <div class="bar-bg"><div class="bar-fill" id="dist-bar" style="width:0%"></div></div>
+    </div>
 
-                    for (const [topic, value] of Object.entries(data.sensors)) {
-                        const card = document.createElement('div');
-                        card.className = 'sensor-card';
-                        card.textContent = `${topic}: ${JSON.stringify(value)}`;
-                        sensorCards.appendChild(card);
-                    }
-                })
-                .catch(error => {
-                    console.error('Error fetching sensor data:', error);
-                    status.textContent = 'Error fetching sensor data';
-                });
+    <div class="card">
+      <div class="card-title">Rotary Knob (arduino/knob)</div>
+      <div class="metric-row">
+        <span class="metric-val" id="knob-val">--</span>
+        <span id="knob-btn" class="pill-state">Released</span>
+      </div>
+      <div class="bar-bg"><div class="bar-fill" id="knob-bar" style="width:0%"></div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Buttons (arduino/buttons)</div>
+      <div class="btn-group">
+        <div class="btn-pill" id="btn-A">A</div>
+        <div class="btn-pill" id="btn-B">B</div>
+        <div class="btn-pill" id="btn-C">C</div>
+      </div>
+    </div>
+
+    <div class="card" style="grid-column: span 1;">
+      <div class="card-title">Motion / IMU (arduino/movement)</div>
+      <div class="imu-grid">
+        <div class="imu-box"><div class="imu-label">Pitch</div><div class="imu-num" id="imu-pitch">--</div></div>
+        <div class="imu-box"><div class="imu-label">Roll</div><div class="imu-num" id="imu-roll">--</div></div>
+        <div class="imu-box"><div class="imu-label">Yaw</div><div class="imu-num" id="imu-yaw">--</div></div>
+        <div class="imu-box"><div class="imu-label">Accel X</div><div class="imu-num" id="imu-x">--</div></div>
+        <div class="imu-box"><div class="imu-label">Accel Y</div><div class="imu-num" id="imu-y">--</div></div>
+        <div class="imu-box"><div class="imu-label">Accel Z</div><div class="imu-num" id="imu-z">--</div></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+
+    async function updateSensors() {
+      try {
+        const res = await fetch('/api/sensors');
+        const data = await res.json();
+        const st = document.getElementById('status');
+        st.textContent = 'Connected: ' + data.connected;
+        st.className = 'badge ' + (data.connected ? 'online' : 'offline');
+
+        const s = data.sensors || {};
+
+        if (s['arduino/thermo']) {
+          const t = s['arduino/thermo'].temperature;
+          const h = s['arduino/thermo'].humidity;
+          if (t !== undefined) {
+            document.getElementById('temp-val').textContent = t.toFixed(1) + ' °C';
+            document.getElementById('temp-bar').style.width = clamp((t / 50) * 100, 0, 100) + '%';
+          }
+          if (h !== undefined) {
+            document.getElementById('hum-val').textContent = 'Humidity: ' + h.toFixed(1) + ' %';
+            document.getElementById('hum-bar').style.width = clamp(h, 0, 100) + '%';
+          }
         }
 
-        setInterval(updateSensorCards, 1000);
-        updateSensorCards();
-    </script>
+        if (s['arduino/distance'] && s['arduino/distance'].distance_mm !== undefined) {
+          const d = s['arduino/distance'].distance_mm;
+          document.getElementById('dist-val').textContent = d + ' mm';
+          document.getElementById('dist-cm').textContent = (d / 10).toFixed(1) + ' cm';
+          document.getElementById('dist-bar').style.width = clamp((d / 2000) * 100, 0, 100) + '%';
+        }
+
+        if (s['arduino/knob']) {
+          const k = s['arduino/knob'];
+          if (k.value !== undefined) {
+            document.getElementById('knob-val').textContent = k.value;
+            document.getElementById('knob-bar').style.width = clamp((k.value / 1023) * 100, 0, 100) + '%';
+          }
+          const kb = document.getElementById('knob-btn');
+          kb.textContent = k.pressed ? 'Pressed' : 'Released';
+          kb.className = 'pill-state' + (k.pressed ? ' pressed' : '');
+        }
+
+        if (s['arduino/buttons']) {
+          const b = s['arduino/buttons'];
+          ['A', 'B', 'C'].forEach(key => {
+            const el = document.getElementById('btn-' + key);
+            el.className = 'btn-pill' + (b[key] ? ' active' : '');
+          });
+        }
+
+        if (s['arduino/movement']) {
+          const m = s['arduino/movement'];
+          ['pitch', 'roll', 'yaw', 'x', 'y', 'z'].forEach(axis => {
+            if (m[axis] !== undefined) {
+              document.getElementById('imu-' + axis).textContent = Number(m[axis]).toFixed(2);
+            }
+          });
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    updateSensors();
+    setInterval(updateSensors, 1000);
+  </script>
 </body>
 </html>
