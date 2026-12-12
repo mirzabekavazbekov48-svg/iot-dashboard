@@ -11,12 +11,12 @@ pipeline {
         }
         stage('Validate Syntax') {
             steps {
-                sh 'python3 -m py_compile app.py test_app.py'
+                sh '/opt/anaconda3/envs/aider-ai/bin/python -m py_compile app.py test_app.py'
             }
         }
         stage('Test') {
             steps {
-                sh 'python3 -m pytest -v'
+                sh '/opt/anaconda3/envs/aider-ai/bin/python -m pytest -v'
             }
         }
         stage('Build') {
